@@ -84,7 +84,7 @@ const W=[{"c": "lienchiang", "n": "連江", "p": "王忠銘", "party": "K", "v":
 for(const d of W){const t=document.createElement('div');t.className='t '+d.party+(d.f.includes('flip')?' flip':'')+(d.f.includes('switch')?' switch':'');
  t.style.gridColumn=(d.x+1)+' / span '+d.w;t.style.gridRow=(d.y+1)+' / span '+d.h;
  const im=document.createElement('img');im.className='ph';im.alt=d.p;
- im.onload=()=>im.classList.add('ok');im.onerror=()=>{if(!im.dataset.png){im.dataset.png=1;im.src='photos/'+d.c+'.png'}else im.remove()};
+ im.onload=()=>{im.classList.add('ok');(window.__ph=window.__ph||new Set()).add(d.c);window.__rc&&window.__rc()};im.onerror=()=>{if(!im.dataset.png){im.dataset.png=1;im.src='photos/'+d.c+'.png'}else im.remove()};
  im.src='photos/'+d.c+'.jpg';
  const c=document.createElement('div');c.className='cty';c.textContent=d.n;
  const n=document.createElement('div');n.textContent=d.p;
@@ -412,13 +412,11 @@ const parse=s=>{const rows=[];let r=[],f='',q=false;for(let i=0;i<s.length;i++){
  else if(ch=='"')q=true;else if(ch==','){r.push(f);f=''}else if(ch=='\n'||ch=='\r'){if(ch=='\r'&&s[i+1]=='\n')i++;r.push(f);rows.push(r);r=[];f=''}else f+=ch}
  if(f||r.length){r.push(f);rows.push(r)}return rows};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-fetch('photos/credits.csv',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{
- const rows=parse(t.replace(/^﻿/,'')).slice(1).filter(r=>r.length>=6&&(r[3]||r[4]||r[5]));
- if(!rows.length)return;
+let all=[];window.__rc=()=>{const ph=window.__ph||new Set();const rows=all.filter(r=>ph.has(r[0]));if(!rows.length)return;
  const link=u=>/^https?:\/\//.test(u)?'<a href="'+esc(u)+'" target="_blank" rel="noopener">連結</a>':esc(u);
  document.getElementById('cred').innerHTML='<p>互動板塊圖中的當選人照片來源如下：</p><table><thead><tr><th>縣市</th><th>當選人</th><th>作者</th><th>授權</th><th>來源</th></tr></thead><tbody>'+
-  rows.map(r=>'<tr><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td>'+esc(r[4])+'</td><td>'+link(r[5])+'</td></tr>').join('')+'</tbody></table>';
-}).catch(()=>{});
+  rows.map(r=>'<tr><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td>'+esc(r[3])+'</td><td>'+esc(r[4])+'</td><td>'+link(r[5])+'</td></tr>').join('')+'</tbody></table>';};
+fetch('photos/credits.csv',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{all=parse(t.replace(/^\uFEFF/,'')).slice(1).filter(r=>r.length>=6&&(r[3]||r[4]||r[5]));window.__rc()}).catch(()=>{});
 }
 </script>
 
