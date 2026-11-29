@@ -373,15 +373,18 @@ main img,body>img,figure img{cursor:zoom-in}
 .lb .x{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.18);color:#fff;font-size:26px;line-height:44px;cursor:pointer}
 .lb .tip{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#ccc;font-size:13px}
 </style>
-<div class="lb" id="lb" role="dialog" aria-label="圖片預覽"><img id="lbimg" alt=""><button class="x" id="lbx" aria-label="關閉">×</button><div class="tip">雙指縮放・拖曳移動・點兩下放大／還原</div></div>
+<div class="lb" id="lb" role="dialog" aria-label="圖片預覽"><img id="lbimg" alt=""><button class="x" id="lbx" aria-label="關閉">×</button><div class="tip">雙指縮放・點兩下放大／還原・上下快速滑動關閉</div></div>
 <script>
 {
 const lb=document.getElementById('lb'),im=document.getElementById('lbimg'),x=document.getElementById('lbx');
-let s=1,tx=0,ty=0,pts=new Map(),start=null,moved=false,lastTap=0;
+let s=1,tx=0,ty=0,pts=new Map(),start=null,moved=false,lastTap=0,drag=false,samples=[];
 const apply=()=>{im.style.transform=`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(${s})`};
-const reset=()=>{s=1;tx=0;ty=0;apply()};
-const open=src=>{im.src=src;reset();lb.classList.add('open');document.body.style.overflow='hidden'};
-const close=()=>{lb.classList.remove('open');document.body.style.overflow='';pts.clear()};
+const setBg=a=>{lb.style.background=`rgba(0,0,0,${(.92*a).toFixed(3)})`};
+const anim=on=>{im.style.transition=on?'transform .22s ease-out':'';lb.style.transition=on?'background .22s ease-out':''};
+const reset=()=>{s=1;tx=0;ty=0;apply();setBg(1)};
+const open=src=>{anim(false);im.src=src;reset();lb.classList.add('open');document.body.style.overflow='hidden'};
+const close=()=>{lb.classList.remove('open');document.body.style.overflow='';pts.clear();drag=false;anim(false)};
+const dismiss=dir=>{anim(true);ty=dir*window.innerHeight;apply();setBg(0);setTimeout(close,220)};
 document.querySelectorAll('img').forEach(i=>{if(i!==im)i.addEventListener('click',()=>open(i.src))});
 x.addEventListener('click',e=>{e.stopPropagation();close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lb.classList.contains('open'))close()});
@@ -389,18 +392,24 @@ const clamp=v=>Math.min(8,Math.max(1,v));
 const zoomAt=(ns,cx,cy)=>{ns=clamp(ns);const r=lb.getBoundingClientRect();const ox=cx-r.width/2,oy=cy-r.height/2;tx=ox-(ox-tx)*ns/s;ty=oy-(oy-ty)*ns/s;s=ns;if(s===1){tx=0;ty=0}apply()};
 const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
 const mid=()=>{const [a,b]=[...pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
-lb.addEventListener('pointerdown',e=>{if(e.target===x)return;lb.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+lb.addEventListener('pointerdown',e=>{if(e.target===x)return;lb.setPointerCapture(e.pointerId);anim(false);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;drag=false;samples=[{y:e.clientY,t:e.timeStamp}];
  if(pts.size===2)start={d:dist(),s,m:mid(),tx,ty};else start={x:e.clientX,y:e.clientY,tx,ty}});
 lb.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(pts.size===2&&start.d){const m=mid();const ns=clamp(start.s*dist()/start.d);s=start.s;tx=start.tx+(m.x-start.m.x);ty=start.ty+(m.y-start.m.y);zoomAt(ns,m.x,m.y);moved=true}
- else if(pts.size===1&&start&&start.x!==undefined){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>6)moved=true;if(s>1){tx=start.tx+dx;ty=start.ty+dy;apply()}}});
+ if(pts.size===2&&start.d){drag=false;const m=mid();const ns=clamp(start.s*dist()/start.d);s=start.s;tx=start.tx+(m.x-start.m.x);ty=start.ty+(m.y-start.m.y);zoomAt(ns,m.x,m.y);setBg(1);moved=true}
+ else if(pts.size===1&&start&&start.x!==undefined){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>6)moved=true;
+  if(s>1){tx=start.tx+dx;ty=start.ty+dy;apply()}
+  else{if(!drag&&moved&&Math.abs(dy)>Math.abs(dx))drag=true;
+   if(drag){tx=0;ty=dy;apply();setBg(Math.max(.15,1-Math.abs(dy)/(window.innerHeight*.6)));samples.push({y:e.clientY,t:e.timeStamp});if(samples.length>6)samples.shift()}}}});
 const up=e=>{pts.delete(e.pointerId);
  if(pts.size===1){const p=[...pts.values()][0];start={x:p.x,y:p.y,tx,ty};return}
- if(pts.size===0&&!moved){const now=Date.now();
-  if(now-lastTap<300){zoomAt(s>1?1:2.5,e.clientX,e.clientY);lastTap=0}
+ if(pts.size>0)return;
+ if(drag){drag=false;const a=samples[0],b=samples[samples.length-1];const v=b&&a&&b.t>a.t?(b.y-a.y)/(b.t-a.t):0;
+  if(Math.abs(ty)>window.innerHeight*.18||Math.abs(v)>.5)dismiss(Math.sign(ty||v));else{anim(true);reset()}return}
+ if(!moved){const now=Date.now();
+  if(now-lastTap<300){anim(true);zoomAt(s>1?1:2.5,e.clientX,e.clientY);lastTap=0}
   else{lastTap=now;const onImg=e.target===im;setTimeout(()=>{if(lastTap===now&&!onImg&&s===1)close()},310)}}};
 lb.addEventListener('pointerup',up);lb.addEventListener('pointercancel',up);
-lb.addEventListener('wheel',e=>{e.preventDefault();zoomAt(s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+lb.addEventListener('wheel',e=>{e.preventDefault();anim(false);zoomAt(s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
 }
 </script>
 
