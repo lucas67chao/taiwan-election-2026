@@ -36,4 +36,4 @@
 
 ## 調整大頭照比例
 
-打開網站網址後面加上 `#adjust`（例如 `https://lucas67chao.github.io/taiwan-election-2026/#adjust`），板塊圖下方會出現調整面板。每張照片都有「縮放」「水平」「垂直」三個滑桿和「底色」選擇器（縮放可小於 1，邊緣自動淡出，周圍以底色補滿；底色填 auto 會自動取照片背景色），調好後按「複製」，把內容貼到 `photos/framing.csv` 存檔即可。沒有列在 `framing.csv` 的照片用預設值（縮放 1、水平 50、垂直 15、底色 auto）。
+打開網站網址後面加上 `#adjust`（例如 `https://lucas67chao.github.io/taiwan-election-2026/#adjust`），板塊圖下方會出現調整面板。每張照片都有「縮放」「水平」「垂直」三個滑桿和「底色」選擇器（縮放可小於 1，周圍以底色補滿；底色填 auto 會自動取照片背景色），調好後按「複製」，把內容貼到 `photos/framing.csv` 存檔即可。沒有列在 `framing.csv` 的照片用預設值（縮放 1、水平 50、垂直 15、底色 auto）。
