@@ -365,5 +365,44 @@ Wire</a>)。本報告以初步計票為基礎，正式數字公布後，席次�
 <p>每次更新都會先核對中選會公告與主要媒體數字，並在報告開頭註明更新日期與修改內容。限制：中選會開票網站需要
 JavaScript，自動化工具無法直接讀取，數字可能需依賴媒體轉述的官方公告。</p>
 
+<style>
+main img,body>img,figure img{cursor:zoom-in}
+.lb{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:none;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none}
+.lb.open{display:block}
+.lb img{position:absolute;left:50%;top:50%;max-width:96vw;max-height:88vh;margin:0;transform-origin:center center;background:#fff;cursor:grab}
+.lb .x{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.18);color:#fff;font-size:26px;line-height:44px;cursor:pointer}
+.lb .tip{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#ccc;font-size:13px}
+</style>
+<div class="lb" id="lb" role="dialog" aria-label="圖片預覽"><img id="lbimg" alt=""><button class="x" id="lbx" aria-label="關閉">×</button><div class="tip">雙指縮放・拖曳移動・點兩下放大／還原</div></div>
+<script>
+{
+const lb=document.getElementById('lb'),im=document.getElementById('lbimg'),x=document.getElementById('lbx');
+let s=1,tx=0,ty=0,pts=new Map(),start=null,moved=false,lastTap=0;
+const apply=()=>{im.style.transform=`translate(calc(-50% + ${tx}px),calc(-50% + ${ty}px)) scale(${s})`};
+const reset=()=>{s=1;tx=0;ty=0;apply()};
+const open=src=>{im.src=src;reset();lb.classList.add('open');document.body.style.overflow='hidden'};
+const close=()=>{lb.classList.remove('open');document.body.style.overflow='';pts.clear()};
+document.querySelectorAll('img').forEach(i=>{if(i!==im)i.addEventListener('click',()=>open(i.src))});
+x.addEventListener('click',e=>{e.stopPropagation();close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&lb.classList.contains('open'))close()});
+const clamp=v=>Math.min(8,Math.max(1,v));
+const zoomAt=(ns,cx,cy)=>{ns=clamp(ns);const r=lb.getBoundingClientRect();const ox=cx-r.width/2,oy=cy-r.height/2;tx=ox-(ox-tx)*ns/s;ty=oy-(oy-ty)*ns/s;s=ns;if(s===1){tx=0;ty=0}apply()};
+const dist=()=>{const [a,b]=[...pts.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+const mid=()=>{const [a,b]=[...pts.values()];return{x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+lb.addEventListener('pointerdown',e=>{if(e.target===x)return;lb.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=false;
+ if(pts.size===2)start={d:dist(),s,m:mid(),tx,ty};else start={x:e.clientX,y:e.clientY,tx,ty}});
+lb.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(pts.size===2&&start.d){const m=mid();const ns=clamp(start.s*dist()/start.d);s=start.s;tx=start.tx+(m.x-start.m.x);ty=start.ty+(m.y-start.m.y);zoomAt(ns,m.x,m.y);moved=true}
+ else if(pts.size===1&&start&&start.x!==undefined){const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.hypot(dx,dy)>6)moved=true;if(s>1){tx=start.tx+dx;ty=start.ty+dy;apply()}}});
+const up=e=>{pts.delete(e.pointerId);
+ if(pts.size===1){const p=[...pts.values()][0];start={x:p.x,y:p.y,tx,ty};return}
+ if(pts.size===0&&!moved){const now=Date.now();
+  if(now-lastTap<300){zoomAt(s>1?1:2.5,e.clientX,e.clientY);lastTap=0}
+  else{lastTap=now;const onImg=e.target===im;setTimeout(()=>{if(lastTap===now&&!onImg&&s===1)close()},310)}}};
+lb.addEventListener('pointerup',up);lb.addEventListener('pointercancel',up);
+lb.addEventListener('wheel',e=>{e.preventDefault();zoomAt(s*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY)},{passive:false});
+}
+</script>
+
 </body>
 </html>
