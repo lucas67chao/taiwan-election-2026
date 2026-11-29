@@ -33,3 +33,7 @@
 | 屏東縣 | 周春米 | `chou-chun-mi.jpg` |
 
 ⚠️ 尚未查到官方英文拼音，暫依威妥瑪拼音；若查到正式拼法，請一併修改 `credits.csv` 第一欄與 `index.html` 裡的對應代碼。
+
+## 調整大頭照比例
+
+打開網站網址後面加上 `#adjust`（例如 `https://lucas67chao.github.io/taiwan-election-2026/#adjust`），板塊圖下方會出現調整面板。每張照片都有「縮放」「水平」「垂直」三個滑桿，調好後按「複製」，把內容貼到 `photos/framing.csv` 存檔即可。沒有列在 `framing.csv` 的照片用預設值（縮放 1、水平 50、垂直 15）。
