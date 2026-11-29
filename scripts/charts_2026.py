@@ -11,7 +11,9 @@ for f in ["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
 plt.rcParams["font.family"] = "Noto Sans CJK TC"
 plt.rcParams["axes.unicode_minus"] = False
 
-OUT = "/home/claude/reports/"
+import os
+OUT = os.environ.get("OUT", "/home/claude/reports/")
+FULL = {"連江":"連江縣","臺北":"臺北市","基隆":"基隆市","桃園":"桃園市","新北":"新北市","宜蘭":"宜蘭縣","金門":"金門縣","苗栗":"苗栗縣","臺中":"臺中市","花蓮":"花蓮縣","彰化":"彰化縣","南投":"南投縣","澎湖":"澎湖縣","雲林":"雲林縣","臺東":"臺東縣","臺南":"臺南市","高雄":"高雄市","屏東":"屏東縣"}
 C = {"國": "#1f4e9c", "民": "#1b9e4b", "眾": "#36c2cf", "無": "#6b6b6b"}
 NAME = {"國": "國民黨", "民": "民進黨", "眾": "民眾黨", "無": "無黨籍"}
 TXT = "#222222"
@@ -80,8 +82,8 @@ def draw_panel(ax, data, year, mark):
                                         boxstyle="round,pad=0,rounding_size=0.08",
                                         fc="none", ec="white", lw=1.8, ls=(0, (3, 2)), zorder=4))
         cx, cy = c + w / 2, r + h / 2
-        ax.text(cx, cy - 0.22, k, ha="center", va="center", color="white",
-                fontsize=10.5, fontweight="bold", zorder=5)
+        ax.text(cx, cy - 0.22, FULL.get(k, k), ha="center", va="center", color="white",
+                fontsize=10, fontweight="bold", zorder=5)
         ax.text(cx, cy + 0.05, name, ha="center", va="center", color="white", fontsize=7.6, zorder=5)
         ax.text(cx, cy + 0.29, f"{p} {s:.1f}%", ha="center", va="center", color="white",
                 fontsize=7.4, zorder=5)
